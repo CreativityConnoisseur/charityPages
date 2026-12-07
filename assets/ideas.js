@@ -832,6 +832,66 @@ window.IDEAS = [
   },
 
   {
+    id: "free-health-clinic-day",
+    title: "Free health clinic day",
+    category: "care",
+    scores: { financial: 4, ease: 3, reach: 3 },
+    tagline: "Because care shouldn't depend on an insurance card.",
+    impact: "Neighbors without insurance can get free checkups, screenings and, at larger clinics, dental work and eyeglasses that would otherwise cost hundreds of dollars.",
+    glance: { cost: "$200-$1,000 for a screening fair (the partner brings supplies)", costMax: 1000, volunteers: "15-30", launch: "2-4 months (a full mobile clinic takes a year)", launchWeeks: 14 },
+    summary:
+      "The masjid hosts a free clinic for a day or a weekend. A medical partner brings licensed providers and equipment, and the community supplies the space, local volunteers and outreach. Start with a half-day screening fair run by medical students or Muslim physicians, and grow into a two-day mobile clinic with free dental, vision and medical care.",
+    why: [
+      "People without insurance often skip dental and eye care because one filling, extraction or exam with glasses can cost hundreds of dollars. A clinic day offers it free, with no insurance or ID needed.",
+      "Screenings for blood pressure, blood sugar and cholesterol catch diabetes and hypertension early, when they are easier and cheaper to treat.",
+      "Volunteers who speak the community's languages, and separate exam spaces for sisters and brothers, help people come who might never walk into a clinic.",
+      "Caring for the sick is a deep part of our deen, and the clinic is open to neighbors of every background.",
+    ],
+    examples: [
+      {
+        name: "Remote Area Medical and Humanity First, Mubarak Mosque (Chantilly, VA)",
+        text: "A free two-day clinic on April 18-19, 2026 offered dental care, eye exams with glasses made on site, and medical exams. No insurance or ID was required, and patients were seen first come, first served.",
+        url: "https://www.ffxnow.com/press-releases/free-healthcare-clinic-this-weekend-in-chantilly-to-address-limited-access-to-care/",
+      },
+      {
+        name: "Des Moines University students at Masjid an-Noor (Des Moines, IA)",
+        text: "Members of the American Muslim Medical Student Association screened mosque members for blood pressure, BMI, cholesterol, glucose and anemia, with two university physicians supervising.",
+        url: "https://www.dmu.edu/blog/2023/05/dmu-students-provide-health-screenings-to-mosque-members/",
+      },
+      {
+        name: "Islamic Center of Rhode Island health fair (Providence, RI)",
+        text: "Run by Brown's American Muslim Medical Students Association and now in its fifth year, with blood pressure checks, dermatology, eye checks, insurance help, CPR training and interpreters in Pashto, Dari and Arabic.",
+        url: "https://medical.brown.edu/news/2026-04-15/islamic-center-health-fair-2026",
+      },
+      {
+        name: "APPNA National Health Care Day",
+        text: "Muslim physicians ran free checkups, flu shots and screenings at 30 sites in October 2025, including several mosques and Islamic centers.",
+        url: "https://appna.org/?p=36456",
+      },
+    ],
+    resources: [
+      "A lead organizer and a clinical partner: a medical student group, an APPNA chapter, ICNA Relief, the health department, a hospital, or for a full clinic Remote Area Medical",
+      "15-30 local volunteers for parking, registration, interpreting, food and cleanup (100+ for a full mobile clinic)",
+      "Space: the hall plus private rooms or partitions for exams (separate for sisters and brothers), restrooms, power, Wi-Fi and parking",
+      "A referral list of low-cost clinics (community health centers, free clinics) for anyone who needs follow-up",
+      "Event insurance confirmation from the masjid's insurer and the partner's certificate of insurance",
+    ],
+    actions: [
+      { title: "Pick the size and get board approval", text: "Start with a screening fair unless a partner is already offering a full clinic.", level: "simple" },
+      { title: "Sign a clinical partner", text: "Ask nearby medical schools' Muslim student groups, your local APPNA or ICNA Relief chapter, or the health department.", level: "moderate", entry: "Board has approved the idea and a date window.", exit: "A partner has agreed in writing to bring providers, supplies and insurance, and to handle all medical records." },
+      { title: "Check insurance and permits", text: "Ask the masjid's insurer about an event rider, and the city about any permits.", level: "moderate", entry: "Partner and date confirmed.", exit: "Written confirmation of coverage, and the partner's certificate of insurance on file." },
+      { title: "Plan the floor and the day", text: "Map the flow from parking to registration to stations to referrals, then recruit and brief volunteers.", level: "moderate", entry: "Partner has said which stations it will run.", exit: "Floor plan signed off by the partner, and every volunteer shift is filled." },
+      { title: "Promote", text: "After Jumu'ah, in the newsletter, and through food pantries, schools, refugee agencies and other faith groups, in the community's languages.", level: "simple" },
+      { title: "Run the day and follow up", text: "Count patients and services, make sure everyone who needs care leaves with a referral, and thank volunteers.", level: "moderate" },
+    ],
+    watchouts: [
+      "The masjid should never collect or keep anyone's health information. The clinical partner handles records and privacy.",
+      "Only licensed providers give medical advice or care. Lay volunteers help with logistics and interpreting.",
+      "Plan follow-up. A screening that finds high blood sugar only helps if the person knows where to go next.",
+    ],
+  },
+
+  {
     id: "dads-with-donuts",
     title: "Dads with Donuts",
     category: "family",

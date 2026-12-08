@@ -40,11 +40,14 @@ jobs:
           cd tools/law-index && npm install --no-audit --no-fund
 
       - name: Download laws and extract sections
-        run: python3 tools/law-index/build.py "$RUNNER_TEMP/laws" "$RUNNER_TEMP/records.jsonl" 2>&1 | tee "$RUNNER_TEMP/build.log"
+        run: |
+          set -o pipefail
+          python3 tools/law-index/build.py "$RUNNER_TEMP/laws" "$RUNNER_TEMP/records.jsonl" 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Build search index
         run: |
           rm -rf law-index
+          set -o pipefail
           node tools/law-index/index.mjs "$RUNNER_TEMP/records.jsonl" law-index 2>&1 | tail -20 | tee -a "$RUNNER_TEMP/build.log"
           python3 - <<'PY'
           import json, os, datetime, subprocess

@@ -54,12 +54,27 @@ def text_of(el, drop_always, drop_top=()):
 
 def uscode(work, out, meta):
     from lxml import etree
-    page = fetch("https://uscode.house.gov/download/download.shtml").decode("utf-8", "replace")
-    m = re.search(r'href="([^"]*xml_uscAll@([^"]+)\.zip)"', page)
+    m = None
+    for page_url in ("https://uscode.house.gov/download/download.shtml",
+                     "https://uscode.house.gov/download/download.html"):
+        try:
+            page = fetch(page_url).decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            print("  ", page_url, "->", e, flush=True)
+            continue
+        m = re.search(r'href="([^"]*xml_uscAll@([^"]+)\.zip)"', page)
+        print("  ", page_url, "->", "found" if m else "no zip link", flush=True)
+        if m:
+            break
     if not m:
-        raise SystemExit("Couldn't find the all-titles XML zip on the U.S. Code download page")
+        raise SystemExit("Couldn't find the all-titles XML zip on the U.S. Code download pages")
     href, release = m.group(1), m.group(2)
-    url = href if href.startswith("http") else "https://uscode.house.gov/download/" + href.lstrip("/")
+    if href.startswith("http"):
+        url = href
+    elif href.startswith("/"):
+        url = "https://uscode.house.gov" + href
+    else:
+        url = "https://uscode.house.gov/download/" + href
     print("U.S. Code release point", release, url, flush=True)
     zpath = fetch(url, os.path.join(work, "usc.zip"))
     meta["uscode_release"] = "Public Law " + release
@@ -248,14 +263,24 @@ def main():
     work, out_path = sys.argv[1], sys.argv[2]
     os.makedirs(work, exist_ok=True)
     meta = {}
+    failures = []
     with open(out_path, "w") as out:
-        if os.environ.get("SKIP_US") != "1":
-            uscode(work, out, meta)
-        if os.environ.get("SKIP_CA") != "1":
-            california(work, out, meta)
+        # Each source is independent, so one site being down doesn't block the other.
+        for name, fn, skip in (("U.S. Code", uscode, "SKIP_US"), ("California", california, "SKIP_CA")):
+            if os.environ.get(skip) == "1":
+                continue
+            try:
+                fn(work, out, meta)
+            except BaseException as e:  # noqa: BLE001
+                import traceback
+                traceback.print_exc()
+                failures.append(name)
+                meta[name + " error"] = str(e)[:300]
     with open(out_path + ".meta.json", "w") as f:
         json.dump(meta, f, indent=2)
     print(json.dumps(meta), flush=True)
+    if len(failures) == 2:
+        raise SystemExit("Both sources failed")
 
 
 if __name__ == "__main__":

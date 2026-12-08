@@ -547,6 +547,24 @@ td:nth-child(n+3), th:nth-child(n+3) { text-align: center; }
 }
 
 /* ---- Laws for your ZIP code ---- */
+.law-jump-search { margin: 14px 0 0; }
+.law-search { margin-top: 56px; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); scroll-margin-top: 80px; }
+.law-search h2 { margin: 0; }
+.law-search-form { display: flex; gap: 10px; margin-top: 18px; }
+.law-search-form .search { flex: 1; }
+.law-search-form .search input { width: 100%; }
+.law-search-opts { margin-top: 14px; }
+.law-suggest { margin: 14px 0 0; color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--brand-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.law-search .count { margin: 18px 0 0; }
+.law-results { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 0; }
+.law-result { padding: 16px 0; border-top: 1px solid var(--line); }
+.law-result h3 { margin: 6px 0 2px; font-size: 1.05rem; }
+.law-result h3 a { text-decoration: none; }
+.law-result h3 a:hover { text-decoration: underline; }
+.law-result p { margin: 4px 0 0; }
+.law-result mark { background: var(--brand-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+#law-more { margin-top: 12px; }
 .law-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 28px; }
 .law-zip { display: grid; gap: 6px; font-weight: 600; font-size: 0.92rem; }
 .law-zip input, .law-state select {
@@ -608,6 +626,8 @@ td:nth-child(n+3), th:nth-child(n+3) { text-align: center; }
   .law-or { display: none; }
   .law-state { grid-column: 1 / -1; }
   .law-state select { width: 100%; }
+  .law-search { padding: 20px 16px; }
+  .law-search-form { flex-direction: column; }
 }
 
 @media print {
@@ -631,3 +651,4 @@ td:nth-child(n+3), th:nth-child(n+3) { text-align: center; }
   a { color: #000 !important; }
   .examples a::after { content: " (" attr(href) ")"; font-weight: 400; font-size: 9pt; word-break: break-all; }
 }
+#law-more[hidden] { display: none; }

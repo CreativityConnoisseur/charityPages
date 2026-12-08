@@ -13,5 +13,6 @@ Ideas that need a tool, service or account we don't have yet. Each entry says wh
 
 - **What it unlocks:** the Laws page (`#/laws`) could list actual local ordinances (zoning, event permits, food permits, raffle rules) for a ZIP code, not just a checklist of what to look up. It could also keep state laws current automatically.
 - **What's needed:** a maintained legal data source with an API, for example a municipal code provider (Municode, American Legal Publishing, eCode360) or a state legislation API (such as LegiScan or Open States, both need an API key). Local codes aren't standardized, so this likely also needs someone to review summaries.
+- **Update 2026-12-08:** full-text search of the U.S. Code and California codes now exists (`law-index/`, built by `tools/law-index`). Other states would need their own bulk data.
 - **For now:** federal laws and a few state facts (state RFRA, state EITC) are written by hand in `assets/laws.js` and dated. Local rules show as a checklist with a link to search the city's code. City names come from the free zippopotam.us API; if it's unreachable, the page falls back to state-only results.
 - **Logged:** 2026-12-08

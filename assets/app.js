@@ -1110,7 +1110,7 @@
   }
 
   function lawsHash(q) {
-    var keys = ["zip", "state", "for", "kind"].filter(function (k) { return q[k] && q[k] !== "all"; });
+    var keys = ["zip", "state", "for", "kind", "q", "j"].filter(function (k) { return q[k] && q[k] !== "all"; });
     return "#/laws" + (keys.length ? "?" + keys.map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&") : "");
   }
 
@@ -1313,6 +1313,7 @@
       '<p class="eyebrow">Know your rights</p>' +
       "<h1>Laws that back your programs</h1>" +
       '<p class="lede">Enter your masjid\'s ZIP code to see the federal, state and local laws that protect your work, fund it, or set rules for it.</p>' +
+      '<p class="law-jump-search no-print"><a class="text-link" href="#" id="to-law-search">Or search all federal and California law ' + icon("arrow", "icon icon-sm") + "</a></p>" +
       '<form class="law-form no-print" id="law-form" novalidate>' +
       '<label class="law-zip"><span>ZIP code</span><input id="law-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="e.g. 48126" value="' + esc(zip) + '"' + (badZip ? ' aria-invalid="true" aria-describedby="law-err"' : "") + "></label>" +
       '<button type="submit" class="btn btn-primary">Find laws</button>' +
@@ -1321,7 +1322,7 @@
       "</form>" +
       '<p class="law-err" id="law-err" role="alert">' + (badZip ? "We couldn't match that ZIP code to a state. Check it, or choose your state instead." : "") + "</p>" +
       "</div></section>" +
-      '<div class="wrap laws">' + results +
+      '<div class="wrap laws">' + results + lawSearchSection(q) +
       '<p class="law-disclaimer">General information, not legal advice. Checked December 2026. Laws change and details depend on your situation, so confirm with the source or a lawyer before relying on them.</p>' +
       "</div>";
 
@@ -1340,7 +1341,13 @@
       if (e.target.value) lawJumpToResults = true;
       if (e.target.value) location.hash = lawsHash({ state: e.target.value, "for": f["for"], kind: f.kind });
     });
-    if (!place) { if (!zip) zipEl.focus({ preventScroll: true }); return; }
+    document.getElementById("to-law-search").addEventListener("click", function (e) {
+      e.preventDefault();
+      document.getElementById("law-search").scrollIntoView({ behavior: "smooth" });
+      document.getElementById("law-q").focus({ preventScroll: true });
+    });
+    bindLawSearch(q, place ? { zip: zip, state: zip ? "" : code, "for": f["for"], kind: f.kind } : {});
+    if (!place) { if (!zip && !q.q) zipEl.focus({ preventScroll: true }); return; }
 
     writeSetting(LAW_KEY, JSON.stringify(place));
     if (lawJumpToResults) {
@@ -1400,16 +1407,148 @@
         var stateChanged = window.LAW_STATES[code] && code !== saved.state;
         if (stateChanged) { saved.state = code; saved.stateName = window.LAW_STATES[code]; }
         writeSetting(LAW_KEY, JSON.stringify(saved));
-        if (location.hash.indexOf("#/laws") === 0) {
-          if (stateChanged) route();
-          else {
-            var y = window.scrollY;
-            route();
-            window.scrollTo(0, y);
-          }
+        if (location.hash.indexOf("#/laws") !== 0) return;
+        if (stateChanged) { route(); return; }
+        // Same state: just add the city name in place, so scroll and search stay put.
+        var where = document.getElementById("law-where");
+        if (where) where.textContent = placeLabel(saved);
+        var localEl = document.getElementById("law-local");
+        if (localEl) {
+          var cur = parseQuery(location.hash.split("?")[1] || "");
+          var f = { kind: cur.kind || "all", "for": byId[cur["for"]] ? cur["for"] : "" };
+          localEl.outerHTML = lawGroup("law-local", "In " + saved.city, "City and county rules differ too much to list here. This checklist shows what to look up.", localLaws(saved), "Local", f);
         }
+        var jump = document.querySelector('[data-jump="law-local"]');
+        if (jump) jump.textContent = jump.textContent.replace(/^Local/, saved.city);
       })
       .catch(function () { clearTimeout(timer); });
+  }
+
+  // ---- Full-law search (federal + California) ----
+  // Uses the Pagefind bundle in law-index/, built by tools/law-index on GitHub.
+  // Loaded only when someone searches, a few small files at a time.
+
+  var LAW_SUGGESTIONS = ["food donation", "volunteer liability", "religious organization property tax", "charitable raffle", "nonprofit security grant", "earned income tax credit"];
+  var lawSearchApi = null;
+
+  function loadLawSearch() {
+    if (lawSearchApi) return lawSearchApi;
+    var url = new URL("law-index/pagefind.js", location.href).href;
+    lawSearchApi = import(url).then(function (pf) {
+      return pf.options({ excerptLength: 40 }).then(function () { return pf.init(); }).then(function () { return pf; });
+    });
+    lawSearchApi.catch(function () { lawSearchApi = null; });
+    return lawSearchApi;
+  }
+
+  function lawSearchSection(q) {
+    var j = q.j === "Federal" || q.j === "California" ? q.j : "all";
+    var chips = [["all", "All"], ["Federal", "Federal"], ["California", "California"]].map(function (c) {
+      return '<button type="button" class="chip" data-j="' + c[0] + '" aria-pressed="' + (j === c[0]) + '">' + esc(c[1]) + "</button>";
+    }).join("");
+    return '<section class="law-search no-print" id="law-search" aria-labelledby="law-search-h">' +
+      '<h2 id="law-search-h">Search all federal and California law</h2>' +
+      '<p class="section-sub">Every section of the U.S. Code and California\'s codes, with a link to the official text. <span id="law-search-meta"></span></p>' +
+      '<form class="law-search-form" id="law-search-form" role="search">' +
+      '<label class="search"><span class="sr">Search the law</span><input id="law-q" type="search" placeholder="e.g. food donation, religious property tax" autocomplete="off" value="' + esc(q.q || "") + '"></label>' +
+      '<button type="submit" class="btn btn-primary">Search</button></form>' +
+      '<div class="law-search-opts"><div class="chips" role="group" aria-label="Which law">' + chips + "</div></div>" +
+      '<p class="law-suggest">Try: ' + LAW_SUGGESTIONS.map(function (s) {
+        return '<button type="button" class="link-btn" data-suggest="' + esc(s) + '">' + esc(s) + "</button>";
+      }).join("") + "</p>" +
+      '<p class="count" id="law-search-status" aria-live="polite"></p>' +
+      '<ol class="law-results" id="law-results"></ol>' +
+      '<button type="button" class="btn btn-ghost" id="law-more" hidden>Show more results</button>' +
+      "</section>";
+  }
+
+  function bindLawSearch(q, base) {
+    var form = document.getElementById("law-search-form");
+    if (!form) return;
+    var input = document.getElementById("law-q");
+    var status = document.getElementById("law-search-status");
+    var list = document.getElementById("law-results");
+    var more = document.getElementById("law-more");
+    var j = q.j === "Federal" || q.j === "California" ? q.j : "all";
+    var pending = [], shown = 0, runId = 0;
+
+    fetch("law-index/meta.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+      if (!m) return;
+      var bits = [];
+      if (m.uscode_release) bits.push("U.S. Code current through " + m.uscode_release);
+      if (m.built) bits.push("updated " + fmtDate(m.built + "T12:00:00"));
+      document.getElementById("law-search-meta").textContent = bits.length ? bits.join(", ") + "." : "";
+    }).catch(function () {});
+
+    function setHash(text) {
+      // Keep the search in the link without re-rendering the page.
+      var h = lawsHash(Object.assign({}, base, { q: text, j: j }));
+      if (location.hash !== h) history.replaceState(null, "", h);
+    }
+
+    function showNext() {
+      var batch = pending.slice(shown, shown + 10);
+      shown += batch.length;
+      more.hidden = shown >= pending.length;
+      var id = runId;
+      return Promise.all(batch.map(function (r) { return r.data(); })).then(function (items) {
+        if (id !== runId) return;
+        list.insertAdjacentHTML("beforeend", items.map(function (d) {
+          var fed = d.url.indexOf("uscode.house.gov") !== -1;
+          return '<li class="law-result"><span class="law-level">' + (fed ? "Federal" : "California") + "</span>" +
+            '<h3><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.meta.title) + "</a></h3>" +
+            (d.meta.path ? '<p class="law-name">' + esc(d.meta.path) + "</p>" : "") +
+            "<p>" + safeExcerpt(d.excerpt) + "</p></li>";
+        }).join(""));
+      });
+    }
+
+    function run(text) {
+      text = (text || "").trim();
+      runId++;
+      var id = runId;
+      list.innerHTML = ""; pending = []; shown = 0; more.hidden = true;
+      setHash(text);
+      if (!text) { status.textContent = ""; return; }
+      status.textContent = "Searching…";
+      loadLawSearch().then(function (pf) {
+        var opts = j === "all" ? {} : { filters: { jurisdiction: j } };
+        return pf.search(text, opts);
+      }).then(function (res) {
+        if (id !== runId) return;
+        pending = res.results;
+        status.textContent = pending.length
+          ? pending.length.toLocaleString() + (pending.length === 1 ? " section" : " sections") + " match “" + text + "”"
+          : "No sections match “" + text + "”. Try fewer or different words.";
+        return showNext();
+      }).catch(function () {
+        if (id !== runId) return;
+        status.textContent = "The law search isn't available yet. The index is still being built; check back soon.";
+      });
+    }
+
+    form.addEventListener("submit", function (e) { e.preventDefault(); run(input.value); });
+    more.addEventListener("click", showNext);
+    document.querySelector("#law-search .chips").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip"); if (!b) return;
+      j = b.dataset.j;
+      document.querySelectorAll("#law-search .chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+      run(input.value);
+    });
+    document.querySelector("#law-search .law-suggest").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-suggest]"); if (!b) return;
+      input.value = b.dataset.suggest;
+      run(input.value);
+    });
+    if (q.q) {
+      run(q.q);
+      setTimeout(function () { document.getElementById("law-search").scrollIntoView({ block: "start" }); }, 0);
+    }
+  }
+
+  // Pagefind excerpts are plain text with <mark> around matches; keep only those tags.
+  function safeExcerpt(html) {
+    return esc(html).replace(/&lt;mark&gt;/g, "<mark>").replace(/&lt;\/mark&gt;/g, "</mark>");
   }
 
   // Short "Laws that help" block on each idea page.

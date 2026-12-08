@@ -7,6 +7,7 @@
 //   #/my               dashboard of programs this browser is tracking
 //   #/my/<id>          one tracked program's dashboard and impact log
 //   #/report/<period>  printable impact report (YYYY-MM, YYYY or all)
+//   #/laws[?zip=&state=&for=&kind=]  laws that help programs, for a ZIP code or state
 (function () {
   "use strict";
 
@@ -138,7 +139,8 @@
       '<button type="submit" class="btn btn-primary">Search</button></form>' +
       '<ul class="home-cats" aria-label="Browse by need">' + cats + "</ul>" +
       '<p class="home-links"><a class="text-link" href="#/ideas">See all programs ' + icon("arrow", "icon icon-sm") + "</a>" +
-      '<a class="text-link" href="#/start">How to start ' + icon("arrow", "icon icon-sm") + "</a></p>" +
+      '<a class="text-link" href="#/start">How to start ' + icon("arrow", "icon icon-sm") + "</a>" +
+      '<a class="text-link" href="#/laws">Laws for your ZIP code ' + icon("arrow", "icon icon-sm") + "</a></p>" +
       "</div></section>";
 
     document.getElementById("home-search").addEventListener("submit", function (e) {
@@ -325,6 +327,7 @@
       '<section id="steps"><h2>Steps to start</h2>' + trackerPanel(idea) + '<ol class="actions">' + actions + "</ol></section>" +
       '<section><h2>What you need</h2>' + bullets(idea.resources, "bullets checks") + "</section>" +
       '<section class="watch"><h2>Watch out for</h2>' + bullets(idea.watchouts) + "</section>" +
+      ideaLawsSection(idea) +
       '<section class="next-step no-print"><h2>Ready to start?</h2><p>Our guide covers what every program needs: a lead, your board\'s blessing, a small pilot and a way to share results.</p>' +
       '<a class="btn btn-primary" href="#/start">How to start a program ' + icon("arrow") + "</a></section>" +
       '<nav class="pager no-print" aria-label="More programs">' +
@@ -1084,8 +1087,353 @@
       "</div>";
   }
 
+  // ---- Laws for your ZIP code (#/laws) ----
+  // Federal laws apply everywhere; state cards are built from LAW_RFRA / LAW_EITC;
+  // a local card lists permits to check with the city. The ZIP is turned into a
+  // state offline (first three digits), then the city name is fetched from a free
+  // ZIP API when the network allows. Settings live in the URL so a view can be shared.
+
+  var LAW_KEY = "lawPlace";
+  var lawJumpToResults = false; // set by a new lookup so results scroll into view
+  var KIND_ICON = { protect: "shield", fund: "coins", rule: "flag" };
+  ICONS.shield = '<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/>';
+  ICONS.coins = '<circle cx="9" cy="9" r="6"/><path d="M15.9 8.1A6 6 0 1 1 8.1 15.9 7.5 7.5 0 0 0 15.9 8.1z"/>';
+
+  function parseQuery(str) {
+    var out = {};
+    str.split("&").forEach(function (pair) {
+      if (!pair) return;
+      var kv = pair.split("=");
+      out[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || "").replace(/\+/g, " "));
+    });
+    return out;
+  }
+
+  function lawsHash(q) {
+    var keys = ["zip", "state", "for", "kind"].filter(function (k) { return q[k] && q[k] !== "all"; });
+    return "#/laws" + (keys.length ? "?" + keys.map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&") : "");
+  }
+
+  function stateFromZip(zip) {
+    var n = parseInt(zip.slice(0, 3), 10);
+    var hit = window.LAW_ZIP_RANGES.filter(function (r) { return n >= r[0] && n <= r[1]; })[0];
+    return hit ? hit[2] : null;
+  }
+
+  function stateLaws(code) {
+    var name = window.LAW_STATES[code];
+    var list = [];
+    var hasRfra = window.LAW_RFRA.indexOf(code) !== -1;
+    list.push({
+      id: "state-rfra", kind: "protect", level: name,
+      title: hasRfra ? name + " religious freedom law" : "Religious freedom in " + name,
+      law: hasRfra ? name + " Religious Freedom Restoration Act (state RFRA)" : "No state RFRA as of 2025",
+      summary: hasRfra
+        ? name + " has its own religious freedom law. State and local government actions that substantially burden religious exercise must meet a high bar, which can help in disputes over permits, programs and rules."
+        : name + " has no state religious freedom act. Federal RLUIPA still protects your masjid in zoning, and the state constitution protects religious exercise.",
+      means: hasRfra
+        ? ["Covers state and local rules, not only zoning, for example licensing or event rules that single out religious activity.", "The details differ by state. A lawyer can tell you how courts in " + name + " apply it."]
+        : ["For zoning and building disputes, rely on RLUIPA (see the federal list)."],
+      actions: ["Keep written records whenever a government office restricts a program or permit, with the reason given."],
+      cats: ["masjid"], ideas: [],
+      source: { label: "State RFRAs (overview)", url: "https://en.wikipedia.org/wiki/State_Religious_Freedom_Restoration_Acts" },
+    });
+    var eitc = window.LAW_EITC[code];
+    list.push({
+      id: "state-eitc", kind: "fund", level: name,
+      title: eitc ? name + " earned income tax credit" : "Tax credits for working families in " + name,
+      law: eitc ? "State EITC: " + eitc + " (tax year 2025)" : "No state EITC",
+      summary: eitc
+        ? "Working families who get the federal EITC can usually claim " + name + "'s credit too. It's often missed when people file on their own."
+        : name + " has no state EITC, but working families can still claim the federal EITC and Child Tax Credit, which free tax prep helps them get.",
+      means: eitc
+        ? ["The state credit is figured from the federal one, so one return claims both.", "Refundable means families get it as cash even if they owe no state tax."]
+        : ["Federal credits are often worth thousands of dollars for a family with children."],
+      actions: ["Mention the credits in every free tax prep and benefits session.", "Ask filers whether they claimed the EITC last year; they can amend up to three years back."],
+      cats: ["money"], ideas: ["free-tax-prep", "benefits-navigation", "financial-literacy"],
+      source: { label: "Tax Policy Center: state EITC rates", url: "https://taxpolicycenter.org/sites/default/files/2026-07/state_eitc_rates.pdf" },
+    });
+    list.push({
+      id: "state-solicitation", kind: "rule", level: name,
+      title: "Fundraising registration in " + name,
+      law: "State charitable solicitation rules",
+      summary: "Most states require charities to register before asking the public for donations. Many exempt religious organizations, but some still ask for a one-time exemption filing.",
+      means: ["Asking only your own jama'ah is usually treated differently from public or online campaigns.", "Programs run by a separate nonprofit (not the masjid itself) usually don't get the religious exemption."],
+      actions: ["Look up " + name + "'s charity office from the IRS list and check whether your masjid is exempt or must file.", "Check again before any public or online campaign."],
+      cats: ["money", "masjid"], ideas: ["zakat-qard-hasan-fund", "community-iftar"],
+      source: { label: "IRS: state charity offices", url: "https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-solicitation-initial-state-registration" },
+    });
+    list.push({
+      id: "state-cottage", kind: "rule", level: name,
+      title: "Selling homemade food in " + name,
+      law: name + " cottage food law and food permit rules",
+      summary: "Every state has rules on which homemade foods can be sold and how they must be labeled. Bake sales and iftar fundraisers may also need a temporary event permit.",
+      means: ["Baked goods and other low-risk foods are usually allowed. Meat dishes and foods that need refrigeration often aren't.", "Free food at a community meal is usually treated differently from food sold to raise money."],
+      actions: ["Check your state's cottage food rules before a bake sale or food fundraiser.", "Call your county health department about a temporary food event permit for large events."],
+      cats: ["food"], ideas: ["community-iftar", "masjid-pantry", "grocery-bulk-buying"],
+      source: { label: "Cottage food laws by state (National Agricultural Law Center)", url: "https://nationalaglawcenter.org/state-compilations/cottagefood/" },
+    });
+    return list;
+  }
+
+  function localLaws(place) {
+    var where = place.city ? place.city + ", " + place.stateName : place.stateName;
+    var search = "https://www.google.com/search?q=" + encodeURIComponent((place.city ? place.city + " " : "") + place.stateName + " municipal code");
+    return [{
+      id: "local-permits", kind: "rule", level: place.city || "Local",
+      title: "Local permits to check" + (place.city ? " in " + place.city : ""),
+      law: "City and county codes for " + where,
+      summary: "Your city or county sets rules for events, food, signs and building use. Most programs won't need a permit, but large events and food sales often do.",
+      means: ["Zoning and occupancy: new uses of the building (a school, pantry or clinic) can need approval.", "Food: temporary food event permits come from the county health department.", "Events: tents, street closures or big crowds can need a special event permit.", "Raffles and bingo: many states and cities require a gaming license, even for charity."],
+      actions: ["Search your city's code, or call the planning office before starting a program that changes how the building is used.", "Keep a list of the permits you've needed so next year is quicker."],
+      cats: ["masjid", "food", "family", "care", "sharing"], ideas: ["community-iftar", "open-mosque-day", "youth-sports-night", "masjid-pantry"],
+      source: { label: "Search the " + (place.city ? place.city + " " : "local ") + "code", url: search },
+      more: { label: "Municode library", url: "https://library.municode.com/" },
+    }];
+  }
+
+  function lawMatches(law, f) {
+    if (f.kind && f.kind !== "all" && law.kind !== f.kind) return false;
+    if (f["for"] && byId[f["for"]]) {
+      var idea = byId[f["for"]];
+      return law.ideas.indexOf(idea.id) !== -1 || law.cats.indexOf(idea.category) !== -1;
+    }
+    return true;
+  }
+
+  function lawCard(law, level) {
+    var kindLabel = window.LAW_KINDS[law.kind];
+    var helps = law.ideas.filter(function (id) { return byId[id]; }).map(function (id) {
+      return '<a href="#/idea/' + id + '">' + esc(byId[id].title) + "</a>";
+    });
+    var links = [law.source, law.more].filter(Boolean).map(function (l) {
+      return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + "</a>";
+    }).join('<span aria-hidden="true"> · </span>');
+    return (
+      '<li class="law-card law-' + law.kind + '">' +
+      '<div class="law-tags"><span class="law-kind">' + icon(KIND_ICON[law.kind], "icon icon-sm") + esc(kindLabel) + "</span>" +
+      '<span class="law-level">' + esc(level) + "</span></div>" +
+      "<h3>" + esc(law.title) + "</h3>" +
+      '<p class="law-name">' + esc(law.law) + "</p>" +
+      "<p>" + esc(law.summary) + "</p>" +
+      '<details class="law-more"><summary>What it means and what to do</summary>' +
+      "<h4>What it means</h4>" + bullets(law.means) +
+      "<h4>What to do</h4>" + bullets(law.actions, "bullets checks") + "</details>" +
+      '<p class="law-links">' + icon("link", "icon icon-sm") + links + "</p>" +
+      (helps.length ? '<p class="law-helps">Helps with: ' + helps.join(", ") + "</p>" : "") +
+      "</li>"
+    );
+  }
+
+  function lawGroup(id, title, sub, laws, level, f) {
+    var shown = laws.filter(function (l) { return lawMatches(l, f); });
+    if (!shown.length) return "";
+    return '<section class="law-group" id="' + id + '"><h2>' + esc(title) + '</h2><p class="section-sub">' + esc(sub) + "</p>" +
+      '<ul class="law-cards">' + shown.map(function (l) { return lawCard(l, l.level || level); }).join("") + "</ul></section>";
+  }
+
+  // In-page links to each group; scrolls without changing the hash route.
+  function jumpLinks(groups, f) {
+    var links = groups.map(function (g) {
+      var n = g[2].filter(function (l) { return lawMatches(l, f); }).length;
+      return n ? '<a href="#" data-jump="' + g[0] + '">' + esc(g[1]) + " (" + n + ")</a>" : "";
+    }).filter(Boolean);
+    return links.length > 1 ? '<nav class="law-jump no-print" aria-label="Jump to">Jump to: ' + links.join("") + "</nav>" : "";
+  }
+
+  function programOptions(selected) {
+    return '<option value="">All programs</option>' + Object.keys(CATS).map(function (cat) {
+      var opts = ranked.filter(function (i) { return i.category === cat; }).map(function (i) {
+        return '<option value="' + i.id + '"' + (i.id === selected ? " selected" : "") + ">" + esc(i.title) + "</option>";
+      }).join("");
+      return '<optgroup label="' + esc(CATS[cat]) + '">' + opts + "</optgroup>";
+    }).join("");
+  }
+
+  function savedPlace() { try { return JSON.parse(readSetting(LAW_KEY) || "null"); } catch (e) { return null; } }
+
+  function renderLaws(q) {
+    setTitle("Laws for your ZIP code");
+    var saved = savedPlace();
+    // No ZIP or state in the link: fall back to the one this browser used last.
+    if (!q.zip && !q.state && saved) { q.zip = saved.zip || ""; q.state = saved.zip ? "" : saved.state || ""; }
+    var zip = /^\d{5}$/.test(q.zip || "") ? q.zip : "";
+    var code = zip ? stateFromZip(zip) : (window.LAW_STATES[(q.state || "").toUpperCase()] ? q.state.toUpperCase() : "");
+    var badZip = q.zip && !code;
+    var f = { kind: q.kind || "all", "for": byId[q["for"]] ? q["for"] : "" };
+    var place = code ? { zip: zip, state: code, stateName: window.LAW_STATES[code], city: saved && saved.zip === zip && saved.city ? saved.city : "" } : null;
+
+    var stateOpts = '<option value="">Choose a state</option>' + Object.keys(window.LAW_STATES).sort(function (a, b) {
+      return window.LAW_STATES[a].localeCompare(window.LAW_STATES[b]);
+    }).map(function (c) { return '<option value="' + c + '"' + (c === code && !zip ? " selected" : "") + ">" + esc(window.LAW_STATES[c]) + "</option>"; }).join("");
+
+    var kinds = [["all", "All"]].concat(Object.keys(window.LAW_KINDS).map(function (k) { return [k, window.LAW_KINDS[k]]; }));
+    var chips = kinds.map(function (k) {
+      return '<button type="button" class="chip" data-kind="' + k[0] + '" aria-pressed="' + (f.kind === k[0]) + '">' +
+        (k[0] !== "all" ? icon(KIND_ICON[k[0]], "icon icon-sm") : "") + esc(k[1]) + "</button>";
+    }).join("");
+
+    var results = "";
+    if (place) {
+      var federal = window.LAWS;
+      var st = stateLaws(code);
+      var local = localLaws(place);
+      var all = federal.concat(st, local).filter(function (l) { return lawMatches(l, f); });
+      var counts = {};
+      all.forEach(function (l) { counts[l.kind] = (counts[l.kind] || 0) + 1; });
+      var summary = Object.keys(window.LAW_KINDS).filter(function (k) { return counts[k]; }).map(function (k) {
+        return '<div class="stat"><strong>' + counts[k] + "</strong><span>" + esc(window.LAW_KINDS[k]) + "</span></div>";
+      }).join("");
+      var forIdea = f["for"] ? byId[f["for"]] : null;
+      results =
+        '<div class="law-place" id="law-place"><div><p class="eyebrow">Showing laws for</p>' +
+        '<p class="law-where"><strong id="law-where">' + esc(placeLabel(place)) + "</strong>" +
+        (forIdea ? ' <span class="law-for">for <a href="#/idea/' + forIdea.id + '">' + esc(forIdea.title) + "</a></span>" : "") + "</p></div>" +
+        '<div class="cta-row no-print"><button type="button" class="btn btn-primary" id="law-print">' + icon("print") + "Print checklist</button>" +
+        '<button type="button" class="btn btn-ghost" id="law-copy">' + icon("link") + "<span>Copy link</span></button></div></div>" +
+        '<section class="controls law-controls no-print" aria-label="Filter laws">' +
+        '<div class="chips" role="group" aria-label="Type">' + chips + "</div>" +
+        '<label class="sort">Program <select id="law-for">' + programOptions(f["for"]) + "</select></label></section>" +
+        (all.length ? '<div class="stats law-stats">' + summary + "</div>" : '<p class="notice">Nothing matches these filters. <a href="' + lawsHash({ zip: zip, state: zip ? "" : code }) + '">Show all laws</a>.</p>') +
+        jumpLinks([["law-federal", "Federal", federal], ["law-state", place.stateName, st], ["law-local", place.city || "Local", local]], f) +
+        lawGroup("law-federal", "Everywhere in the U.S.", "Federal laws and programs. They apply in every ZIP code.", federal, "Federal", f) +
+        lawGroup("law-state", "In " + place.stateName, "State laws checked in December 2026. Rules change, so confirm with the source.", st, place.stateName, f) +
+        lawGroup("law-local", place.city ? "In " + place.city : "Locally", "City and county rules differ too much to list here. This checklist shows what to look up.", local, "Local", f);
+    } else {
+      results =
+        '<section class="law-empty"><h2>What you\'ll get</h2><ul class="law-preview">' +
+        '<li>' + icon("shield", "icon") + "<div><strong>Protections</strong><span>Laws that shield your masjid and volunteers, from food donations to zoning.</span></div></li>" +
+        '<li>' + icon("coins", "icon") + "<div><strong>Money and free help</strong><span>Grants, tax credits and federal programs your programs can use.</span></div></li>" +
+        '<li>' + icon("flag", "icon") + "<div><strong>Rules to follow</strong><span>Receipts, fundraising and food permits, in plain language.</span></div></li>" +
+        "</ul></section>";
+    }
+
+    main.innerHTML =
+      '<section class="page-head"><div class="wrap">' +
+      '<p class="eyebrow">Know your rights</p>' +
+      "<h1>Laws that back your programs</h1>" +
+      '<p class="lede">Enter your masjid\'s ZIP code to see the federal, state and local laws that protect your work, fund it, or set rules for it.</p>' +
+      '<form class="law-form no-print" id="law-form" novalidate>' +
+      '<label class="law-zip"><span>ZIP code</span><input id="law-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="e.g. 48126" value="' + esc(zip) + '"' + (badZip ? ' aria-invalid="true" aria-describedby="law-err"' : "") + "></label>" +
+      '<button type="submit" class="btn btn-primary">Find laws</button>' +
+      '<span class="law-or">or</span>' +
+      '<label class="law-state"><span class="sr">State</span><select id="law-state">' + stateOpts + "</select></label>" +
+      "</form>" +
+      '<p class="law-err" id="law-err" role="alert">' + (badZip ? "We couldn't match that ZIP code to a state. Check it, or choose your state instead." : "") + "</p>" +
+      "</div></section>" +
+      '<div class="wrap laws">' + results +
+      '<p class="law-disclaimer">General information, not legal advice. Checked December 2026. Laws change and details depend on your situation, so confirm with the source or a lawyer before relying on them.</p>' +
+      "</div>";
+
+    var form = document.getElementById("law-form");
+    var zipEl = document.getElementById("law-zip");
+    zipEl.addEventListener("input", function () { zipEl.value = zipEl.value.replace(/\D/g, "").slice(0, 5); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var z = zipEl.value.trim();
+      var err = document.getElementById("law-err");
+      if (!/^\d{5}$/.test(z)) { err.textContent = "Enter a 5-digit ZIP code."; zipEl.setAttribute("aria-invalid", "true"); zipEl.focus(); return; }
+      lawJumpToResults = true;
+      location.hash = lawsHash({ zip: z, "for": f["for"], kind: f.kind });
+    });
+    document.getElementById("law-state").addEventListener("change", function (e) {
+      if (e.target.value) lawJumpToResults = true;
+      if (e.target.value) location.hash = lawsHash({ state: e.target.value, "for": f["for"], kind: f.kind });
+    });
+    if (!place) { if (!zip) zipEl.focus({ preventScroll: true }); return; }
+
+    writeSetting(LAW_KEY, JSON.stringify(place));
+    if (lawJumpToResults) {
+      lawJumpToResults = false;
+      setTimeout(function () { document.getElementById("law-place").scrollIntoView({ block: "start" }); }, 0);
+    }
+    var base = { zip: zip, state: zip ? "" : code, "for": f["for"], kind: f.kind };
+    main.querySelector(".law-controls .chips").addEventListener("click", function (e) {
+      var b = e.target.closest(".chip"); if (!b) return;
+      location.hash = lawsHash(Object.assign({}, base, { kind: b.dataset.kind }));
+    });
+    main.querySelectorAll("[data-jump]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        document.getElementById(a.dataset.jump).scrollIntoView({ behavior: "smooth" });
+      });
+    });
+    document.getElementById("law-for").addEventListener("change", function (e) {
+      location.hash = lawsHash(Object.assign({}, base, { "for": e.target.value }));
+    });
+    document.getElementById("law-print").addEventListener("click", function () {
+      main.querySelectorAll("details").forEach(function (d) { d.open = true; });
+      window.print();
+    });
+    var copy = document.getElementById("law-copy");
+    copy.addEventListener("click", function () {
+      var label = copy.querySelector("span");
+      function done(t) { label.textContent = t; setTimeout(function () { label.textContent = "Copy link"; }, 2000); }
+      var url = location.href.split("#")[0] + lawsHash(base);
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, function () { done("Couldn't copy"); });
+      else done("Couldn't copy");
+    });
+    if (zip && !place.city) lookupCity(place);
+  }
+
+  function placeLabel(place) {
+    return (place.city ? place.city + ", " : "") + place.stateName + (place.zip ? " (" + place.zip + ")" : "");
+  }
+
+  // Adds the city name from a free ZIP API. If it's unreachable, the state-level
+  // results already on screen stay as they are.
+  function lookupCity(place) {
+    if (!window.fetch) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 5000);
+    fetch("https://api.zippopotam.us/us/" + place.zip, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        clearTimeout(timer);
+        var p = data && data.places && data.places[0];
+        if (!p) return;
+        var saved = savedPlace();
+        if (!saved || saved.zip !== place.zip) return;
+        var code = p["state abbreviation"];
+        saved.city = p["place name"];
+        // The API knows ZIPs that cross state lines better than our prefix table.
+        var stateChanged = window.LAW_STATES[code] && code !== saved.state;
+        if (stateChanged) { saved.state = code; saved.stateName = window.LAW_STATES[code]; }
+        writeSetting(LAW_KEY, JSON.stringify(saved));
+        if (location.hash.indexOf("#/laws") === 0) {
+          if (stateChanged) route();
+          else {
+            var y = window.scrollY;
+            route();
+            window.scrollTo(0, y);
+          }
+        }
+      })
+      .catch(function () { clearTimeout(timer); });
+  }
+
+  // Short "Laws that help" block on each idea page.
+  function ideaLawsSection(idea) {
+    var related = window.LAWS.filter(function (l) { return l.ideas.indexOf(idea.id) !== -1; });
+    if (related.length < 2) {
+      window.LAWS.forEach(function (l) {
+        if (related.length < 3 && related.indexOf(l) === -1 && l.cats.indexOf(idea.category) !== -1) related.push(l);
+      });
+    }
+    if (!related.length) return "";
+    var items = related.slice(0, 3).map(function (l) {
+      return '<li><span class="law-kind law-kind-' + l.kind + '">' + icon(KIND_ICON[l.kind], "icon icon-sm") + esc(window.LAW_KINDS[l.kind]) + "</span>" +
+        "<h3>" + esc(l.title) + "</h3><p>" + esc(l.summary) + "</p></li>";
+    }).join("");
+    return '<section class="idea-laws"><h2>Laws that help</h2><p class="section-sub">Federal laws that back this program. Add your ZIP code to see state and local rules too.</p>' +
+      '<ul class="examples">' + items + "</ul>" +
+      '<a class="btn btn-ghost no-print" href="' + lawsHash({ "for": idea.id }) + '">See laws for your ZIP code ' + icon("arrow") + "</a></section>";
+  }
+
   function route() {
     var hash = location.hash.replace(/^#\/?/, "");
+    var query = parseQuery(hash.split("?")[1] || "");
+    hash = hash.split("?")[0];
     var parts = hash.split("/");
     var page = parts[0] || "home";
     currentIdea = null;
@@ -1097,6 +1445,7 @@
     else if (page === "my" && byId[parts[1]] && getProgram(parts[1])) renderProgramDash(byId[parts[1]]);
     else if (page === "my") renderMy();
     else if (page === "report") renderReport(parts[1]);
+    else if (page === "laws") renderLaws(query);
     else { page = "home"; renderHome(); }
 
     document.querySelectorAll("[data-nav]").forEach(function (a) {

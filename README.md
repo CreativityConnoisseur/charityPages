@@ -10,7 +10,7 @@ Each idea has:
 
 Ideas are scored 1-5 on **savings**, **ease** and **reach**, and the site ranks them by total.
 
-The site has a home page, a filterable list of ideas, a page per idea (with an "at a glance" box and a printable plan), a "How to start" guide with an Islamic-calendar planner, an About page, and a **My programs** dashboard. On any idea page a team can press "Start this program" to turn its steps into a checklist with notes and a program lead, and the dashboard shows progress and the next step for every program they're running. Each tracked program also has its own dashboard (`#/my/<id>`) with an impact log (families served, volunteer hours, money saved), a chart of families served per session, and a ready-to-read results summary for Jumu'ah or the board. Progress is saved in the browser, with a download/load backup to move it between devices (see [`TOOLS-NEEDED.md`](TOOLS-NEEDED.md) for the shared-team version). Its voice and look are modeled on charities known for clear, trusted communication. See [`docs/style-guide.md`](docs/style-guide.md) for what we learned and the rules to follow when adding content.
+The site has a home page, a filterable list of ideas, a page per idea (with an "at a glance" box and a printable plan), a "How to start" guide with an Islamic-calendar planner, an About page, and a **My programs** dashboard. On any idea page a team can press "Start this program" to turn its steps into a checklist with notes and a program lead, and the dashboard shows progress and the next step for every program they're running. Each tracked program also has its own dashboard (`#/my/<id>`) with an impact log (families served, volunteer hours, money saved), a chart of families served per session, and a ready-to-read results summary for Jumu'ah or the board. Progress is saved in the browser, with a download/load backup to move it between devices (see [`TOOLS-NEEDED.md`](TOOLS-NEEDED.md) for the shared-team version). A **Laws** page (`#/laws`) takes a ZIP code (or a state) and lists, in plain language, the federal, state and local laws that protect a masjid's programs, fund them, or set rules for them, each with what it means, what to do and a link to the source. It can be filtered by program and type, remembers the last ZIP, and prints as a checklist. Each idea page also shows the laws that help that program. Its voice and look are modeled on charities known for clear, trusted communication. See [`docs/style-guide.md`](docs/style-guide.md) for what we learned and the rules to follow when adding content.
 
 ## Run it locally
 
@@ -29,12 +29,17 @@ In the repository's **Settings → Pages**, set the source to "Deploy from a bra
 
 All content lives in [`assets/ideas.js`](assets/ideas.js). Add an object to `window.IDEAS` with the same fields as the others. Rank is computed from the scores automatically, so you only need to set `scores`. Categories are defined in `window.CATEGORIES` at the top of the same file.
 
+## Edit the laws
+
+Federal laws and state facts live in [`assets/laws.js`](assets/laws.js), each dated and linked to its source. State cards (state RFRA, state EITC, fundraising registration, cottage food) are built in `app.js` from that file. Review it once a year; tax figures and grant amounts change.
+
 ## Files
 
 | Path | What it is |
 |---|---|
 | `index.html` | Page shell |
 | `assets/ideas.js` | All idea content and scores |
+| `assets/laws.js` | Laws content, state data and the ZIP-to-state table |
 | `assets/app.js` | List, search, filter, sort and detail views (hash routes like `#/idea/<id>`) |
 | `assets/styles.css` | Styles, with light and dark themes |
 | `assets/favicon.svg` | Eight-pointed star icon |

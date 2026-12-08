@@ -1,0 +1,79 @@
+# Builds the federal + California law search index (law-index/) used by the
+# Laws page. Downloads the official U.S. Code and California codes, keeps
+# section text short, and commits the Pagefind bundle back to the branch.
+# Runs when the builder changes, or by hand from the Actions tab
+# (Actions > Build law search index > Run workflow) to refresh the laws.
+name: Build law search index
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/law-index/**"
+      - ".github/workflows/law-index.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: law-index-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install tools
+        run: |
+          pip install lxml
+          cd tools/law-index && npm install --no-audit --no-fund
+
+      - name: Download laws and extract sections
+        run: python3 tools/law-index/build.py "$RUNNER_TEMP/laws" "$RUNNER_TEMP/records.jsonl" 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Build search index
+        run: |
+          rm -rf law-index
+          node tools/law-index/index.mjs "$RUNNER_TEMP/records.jsonl" law-index 2>&1 | tail -20 | tee -a "$RUNNER_TEMP/build.log"
+          python3 - <<'PY'
+          import json, os, datetime, subprocess
+          meta = json.load(open(os.environ["RUNNER_TEMP"] + "/records.jsonl.meta.json"))
+          meta["built"] = datetime.date.today().isoformat()
+          size = int(subprocess.check_output(["du", "-sm", "law-index"]).split()[0])
+          meta["size_mb"] = size
+          json.dump(meta, open("law-index/meta.json", "w"), indent=2)
+          print(meta)
+          # Keep the repo far under the 1 GB project limit.
+          if size > 400:
+              raise SystemExit(f"Index is {size} MB, over the 400 MB budget; lower MAX_CHARS in build.py")
+          PY
+
+      - name: Save a build report if something failed
+        if: failure()
+        run: |
+          git config user.name "law-index bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p tools/law-index
+          cp "$RUNNER_TEMP/build.log" tools/law-index/last-build-failed.log 2>/dev/null || echo "no log" > tools/law-index/last-build-failed.log
+          git add tools/law-index/last-build-failed.log
+          git commit -m "Law index build failed: save log [skip ci]" && git push || true
+
+      - name: Commit the index
+        run: |
+          git config user.name "law-index bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git rm -q --ignore-unmatch tools/law-index/last-build-failed.log
+          git add law-index
+          git commit -q -m "Update law search index ($(date -u +%F)) [skip ci]" || exit 0
+          git push

@@ -1,0 +1,7 @@
+{
+  "name": "law-index",
+  "private": true,
+  "type": "module",
+  "description": "Builds the federal + California law search index for the Laws page",
+  "dependencies": { "pagefind": "1.6.0" }
+}

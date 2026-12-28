@@ -178,6 +178,54 @@ window.IDEAS = [
   },
 
   {
+    id: "id-help-desk",
+    title: "ID help desk",
+    category: "care",
+    scores: { financial: 3, ease: 4, reach: 2 },
+    tagline: "Because you can't start over without proving who you are.",
+    impact: "Replacing a lost ID can open the door to a job, a bank account, housing and benefits a family already qualifies for.",
+    glance: { cost: "Document fees (vary by state)", costMax: null, volunteers: "2-4", launch: "4-6 weeks", launchWeeks: 6 },
+    summary:
+      "Volunteers help neighbors replace a lost or missing birth certificate, Social Security card or state ID, and cover the fees from a small fund. Most cases start with tracking down a birth certificate from the state where the person was born, then using it to get a state ID. A desk can run alongside the benefits help desk once or twice a month.",
+    why: [
+      "A photo ID is often needed to apply for a job, open a bank account, rent a home, get into a shelter or apply for benefits.",
+      "Getting one can mean paying several fees and finding documents from another state, which is hard for someone already struggling.",
+      "Volunteers need patience and organization, not legal training. Complex cases go to legal aid.",
+    ],
+    examples: [
+      {
+        name: "IDignity (Orlando, Florida)",
+        text: "A free ID service founded in 2008 by five downtown Orlando churches. In 2024 it served about 4,650 clients, ordered more than 1,500 birth certificates and nearly 700 Social Security cards, and issued over 3,100 vouchers for a Florida ID or license. Local officials say 37% of the people it serves have a job within 30 days of getting their ID.",
+        url: "https://www.aol.com/news/funding-secured-idignity-services-helping-185614364.html",
+      },
+      {
+        name: "Foundry UMC ID Ministry (Washington, D.C.)",
+        text: "A congregation-run ID ministry with two staff and about two dozen volunteers that has handled more than a thousand cases a year, mostly helping people get D.C. IDs by first tracking down their birth certificates (UM News, 2023).",
+        url: "https://www.umnews.org/news/ministry-helps-people-obtain-ids",
+      },
+    ],
+    resources: [
+      "2-4 volunteers comfortable with paperwork and phone calls",
+      "A laptop, printer and a private table (a separate space for sisters if requested)",
+      "A small fee fund from sadaqah, with receipts for every payment",
+      "A local sheet for each document: where to order it, cost, what proof is needed, and any fee waivers your state offers",
+      "Referral contacts: legal aid, a shelter or reentry program, and your state's vital records office",
+    ],
+    actions: [
+      { title: "Research your state's rules", text: "List what's needed for a state ID, how to order birth certificates from other states, and any fee waivers (some states waive fees for people experiencing homelessness).", level: "moderate", entry: "A volunteer lead has been identified.", exit: "A one-page sheet per document, checked against each official site." },
+      { title: "Set up the fee fund", text: "Agree on a per-person limit and pay agencies directly where you can.", level: "simple" },
+      { title: "Train volunteers", text: "A short session on the sheets, privacy and when to refer a case (no legal or immigration advice).", level: "simple" },
+      { title: "Partner with referrers", text: "Let shelters, reentry programs, food pantries and the benefits help desk know you exist.", level: "simple" },
+      { title: "Hold regular hours", text: "For example twice a month after Jumu'ah, by appointment and walk-in. Many cases take several visits, so keep a simple anonymous case log.", level: "moderate", entry: "Sheets, fund and at least 2 trained volunteers are ready.", exit: "First 5 cases completed, with each ID received and fees recorded." },
+    ],
+    watchouts: [
+      "Never keep copies of IDs, Social Security numbers or birth certificates. The guest keeps their own documents.",
+      "Mail can go missing for people without a stable address. Agree on a safe mailing address, such as a shelter or the masjid, before ordering.",
+      "Refer immigration questions to a qualified legal clinic.",
+    ],
+  },
+
+  {
     id: "resume-job-essay-help",
     title: "Resume, job application & essay help",
     category: "jobs",
